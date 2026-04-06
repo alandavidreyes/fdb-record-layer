@@ -169,6 +169,12 @@ public class IndexTypes {
      */
     public static final String VECTOR = "vector";
 
+    /**
+     * A value-ordered index on a timestamp field with a configured TTL, supporting background expiration via
+     * {@link com.apple.foundationdb.record.provider.foundationdb.TtlExpireOperation}.
+     */
+    public static final String TTL = "ttl";
+
     private IndexTypes() {
     }
 }

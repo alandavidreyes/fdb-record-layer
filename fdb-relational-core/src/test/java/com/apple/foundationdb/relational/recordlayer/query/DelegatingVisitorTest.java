@@ -296,6 +296,26 @@ public class DelegatingVisitorTest {
     }
 
     @Test
+    void visitTtlIndexDefinitionTest() {
+        final var query = "TTL INDEX myIndex ON table1 (ts) OPTIONS (TTL_SECONDS = 60)";
+        testVisitor(query,
+                RelationalParser::indexDefinition,
+                (visitor, ctx) -> {
+                    Assertions.assertThat(ctx).isInstanceOf(RelationalParser.TtlIndexDefinitionContext.class);
+                    visitor.visitTtlIndexDefinition((RelationalParser.TtlIndexDefinitionContext) ctx);
+                },
+                called -> new BaseVisitor(new MutablePlanGenerationContext(PreparedParams.empty(), PlanHashable.PlanHashMode.VC0, query, query, 42),
+                        generateMetadata(), NoOpQueryFactory.INSTANCE, NoOpMetadataOperationsFactory.INSTANCE, URI.create("/FDB/FRL1"), false) {
+                    @Override
+                    @SuppressWarnings({"NullableProblems", "DataFlowIssue"})
+                    public RecordLayerIndex visitTtlIndexDefinition(@Nonnull RelationalParser.TtlIndexDefinitionContext ctx) {
+                        called.setTrue();
+                        return null;
+                    }
+                });
+    }
+
+    @Test
     void visitPartitionClauseTest() {
         final var query = "PARTITION BY (col1)";
         testVisitor(query,

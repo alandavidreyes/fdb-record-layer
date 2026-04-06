@@ -378,6 +378,13 @@ public class IndexOptions {
      */
     public static final String HNSW_MAX_NUM_CONCURRENT_DELETE_FROM_LAYER = "hnswMaxNumConcurrentDeleteFromLayer";
 
+    /**
+     * For {@link IndexTypes#TTL} indexes: retention time in seconds. Records whose indexed timestamp is strictly
+     * before {@code now - ttlSeconds} (in wall-clock milliseconds supplied to {@link com.apple.foundationdb.record.provider.foundationdb.TtlExpireOperation})
+     * are eligible for deletion by the TTL maintainer.
+     */
+    public static final String TTL_SECONDS_OPTION = "ttlSeconds";
+
     private IndexOptions() {
     }
 }

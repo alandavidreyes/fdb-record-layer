@@ -23,6 +23,7 @@ package com.apple.foundationdb.relational.api.ddl;
 import com.apple.foundationdb.record.RecordMetaData;
 import com.apple.foundationdb.record.RecordMetaDataProto;
 import com.apple.foundationdb.record.expressions.RecordKeyExpressionProto;
+import com.apple.foundationdb.record.metadata.IndexOptions;
 import com.apple.foundationdb.record.metadata.IndexTypes;
 import com.apple.foundationdb.record.metadata.Key;
 import com.apple.foundationdb.record.metadata.MetaDataValidator;
@@ -1411,6 +1412,58 @@ public class DdlStatementParsingTest {
                 };
             }
         });
+    }
+
+    @Test
+    void createTtlIndexBasicSyntax() throws Exception {
+        final String schemaStatement = "CREATE SCHEMA TEMPLATE test_template " +
+                "CREATE TABLE bar (id bigint, ts bigint, PRIMARY KEY(id)) " +
+                "CREATE TTL INDEX ttl_ts ON bar (ts) OPTIONS (TTL_SECONDS = 3600)";
+
+        shouldWorkWithInjectedFactory(schemaStatement, new AbstractMetadataOperationsFactory() {
+            @Nonnull
+            @Override
+            public ConstantAction getSaveSchemaTemplateConstantAction(@Nonnull SchemaTemplate template,
+                                                                      @Nonnull Options templateProperties) {
+                final var tableMaybe = Assertions.assertDoesNotThrow(() -> template.findTableByName("bar"));
+                assertThat(tableMaybe).isPresent();
+                final var table = Assert.optionalUnchecked(tableMaybe);
+                assertThat(table.getIndexes().size()).isEqualTo(1);
+                final var index = Assert.optionalUnchecked(table.getIndexes().stream().findFirst());
+                assertThat(index.getName()).isEqualTo("ttl_ts");
+                assertThat(index.getIndexType()).isEqualTo(IndexTypes.TTL);
+                assertThat(index).isInstanceOf(RecordLayerIndex.class);
+                final var recordLayerIndex = Assert.castUnchecked(index, RecordLayerIndex.class);
+                assertThat(recordLayerIndex.getOptions().get(IndexOptions.TTL_SECONDS_OPTION)).isEqualTo("3600");
+                assertThat(recordLayerIndex.getKeyExpression()).isEqualTo(Key.Expressions.field("ts"));
+                return txn -> {
+                };
+            }
+        });
+    }
+
+    @Test
+    void createTtlIndexTwoColumnsFails() throws Exception {
+        final String stmt = "CREATE SCHEMA TEMPLATE test_template " +
+                "CREATE TABLE bar (id bigint, ts bigint, a bigint, PRIMARY KEY(id)) " +
+                "CREATE TTL INDEX ttl_ts ON bar (ts, a) OPTIONS (TTL_SECONDS = 60)";
+        shouldFailWithInjectedFactory(stmt, ErrorCode.UNSUPPORTED_OPERATION, new AbstractMetadataOperationsFactory());
+    }
+
+    @Test
+    void createTtlIndexZeroTtlFails() throws Exception {
+        final String stmt = "CREATE SCHEMA TEMPLATE test_template " +
+                "CREATE TABLE bar (id bigint, ts bigint, PRIMARY KEY(id)) " +
+                "CREATE TTL INDEX ttl_ts ON bar (ts) OPTIONS (TTL_SECONDS = 0)";
+        shouldFailWithInjectedFactory(stmt, ErrorCode.UNSUPPORTED_OPERATION, new AbstractMetadataOperationsFactory());
+    }
+
+    @Test
+    void createTtlIndexMissingOptionsFails() throws Exception {
+        final String stmt = "CREATE SCHEMA TEMPLATE test_template " +
+                "CREATE TABLE bar (id bigint, ts bigint, PRIMARY KEY(id)) " +
+                "CREATE TTL INDEX ttl_ts ON bar (ts)";
+        shouldFailWithInjectedFactory(stmt, ErrorCode.SYNTAX_ERROR, new AbstractMetadataOperationsFactory());
     }
 
     @Test

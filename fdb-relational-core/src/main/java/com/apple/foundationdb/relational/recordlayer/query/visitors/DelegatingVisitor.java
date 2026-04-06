@@ -585,6 +585,12 @@ public class DelegatingVisitor<D extends TypedVisitor> implements TypedVisitor {
 
     @Nonnull
     @Override
+    public RecordLayerIndex visitTtlIndexDefinition(@Nonnull final RelationalParser.TtlIndexDefinitionContext ctx) {
+        return getDelegate().visitTtlIndexDefinition(ctx);
+    }
+
+    @Nonnull
+    @Override
     public Object visitIndexColumnList(@Nonnull RelationalParser.IndexColumnListContext ctx) {
         return getDelegate().visitIndexColumnList(ctx);
     }

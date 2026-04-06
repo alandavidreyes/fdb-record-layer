@@ -217,6 +217,8 @@ TO:                                  'TO';
 TRAILING:                            'TRAILING';
 TRAVERSAL:                           'TRAVERSAL';
 TRIGGER:                             'TRIGGER';
+TTL:                                 'TTL';
+TTL_SECONDS:                         'TTL_SECONDS';
 TRUE:                                'TRUE';
 UNDO:                                'UNDO';
 UNION:                               'UNION';

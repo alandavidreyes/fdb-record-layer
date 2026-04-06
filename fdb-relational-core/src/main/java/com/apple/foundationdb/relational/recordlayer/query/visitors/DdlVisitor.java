@@ -308,6 +308,43 @@ public final class DdlVisitor extends DelegatingVisitor<BaseVisitor> {
     }
 
     @Nonnull
+    @Override
+    public RecordLayerIndex visitTtlIndexDefinition(@Nonnull final RelationalParser.TtlIndexDefinitionContext indexDefinitionContext) {
+        final var ddlCatalog = metadataBuilder.build();
+        getDelegate().replaceSchemaTemplate(ddlCatalog);
+        getDelegate().pushPlanFragment();
+        final var sourceIdentifier = visitFullId(indexDefinitionContext.source);
+        var logicalOperator = generateSourceAccessForIndex(sourceIdentifier);
+        getDelegate().getCurrentPlanFragment().setOperator(logicalOperator);
+
+        final Identifier indexId = visitUid(indexDefinitionContext.indexName);
+        final var indexColumnSpecs = indexDefinitionContext.indexColumnList().indexColumnSpec();
+        Assert.thatUnchecked(indexColumnSpecs.size() == 1, ErrorCode.UNSUPPORTED_OPERATION,
+                () -> "TTL index requires exactly one key column, found " + indexColumnSpecs.size());
+
+        final String ttlSecondsText = indexDefinitionContext.ttlIndexOptions().ttlSeconds.getText();
+        final long ttlSeconds = Long.parseLong(ttlSecondsText);
+        Assert.thatUnchecked(ttlSeconds > 0, ErrorCode.UNSUPPORTED_OPERATION,
+                () -> IndexOptions.TTL_SECONDS_OPTION + " must be positive");
+
+        final var indexGeneratorBuilder = OnSourceIndexGenerator.newBuilder()
+                .setIndexName(indexId)
+                .setIndexSource(getDelegate().getCurrentPlanFragment())
+                .setSemanticAnalyzer(getDelegate().getSemanticAnalyzer())
+                .setMetadataBuilder(metadataBuilder)
+                .setUseNullableArrays(containsNullableArray)
+                .setUnique(false)
+                .addIndexOption(IndexOptions.TTL_SECONDS_OPTION, ttlSecondsText);
+
+        indexColumnSpecs.forEach(colSpec ->
+                indexGeneratorBuilder.addKeyColumn(OnSourceIndexGenerator.IndexedColumn
+                        .parseColSpec(colSpec, getDelegate().getIdentifierVisitor())));
+
+        getDelegate().popPlanFragment();
+        return indexGeneratorBuilder.build().generate().setIndexType(IndexTypes.TTL).build();
+    }
+
+    @Nonnull
     private LogicalOperator generateSourceAccessForIndex(@Nonnull final Identifier sourceIdentifier) {
         final var semanticAnalyzer = getDelegate().getSemanticAnalyzer();
         var logicalOperator = getDelegate().getPlanGenerationContext().withDisabledLiteralProcessing(() ->

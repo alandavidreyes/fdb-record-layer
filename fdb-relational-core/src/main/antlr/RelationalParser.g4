@@ -172,6 +172,7 @@ indexDefinition
     : (UNIQUE)? INDEX indexName=uid AS queryTerm indexAttributes?                                                                  #indexAsSelectDefinition
     | (UNIQUE)? INDEX indexName=uid ON source=fullId indexColumnList includeClause? indexOptions?                                  #indexOnSourceDefinition
     | VECTOR INDEX indexName=uid USING HNSW ON source=fullId indexColumnList includeClause? indexPartitionClause? vectorIndexOptions?   #vectorIndexDefinition
+    | TTL INDEX indexName=uid ON source=fullId indexColumnList ttlIndexOptions                                                     #ttlIndexDefinition
     ;
 
 indexColumnList
@@ -200,6 +201,10 @@ indexOptions
 
 indexOption
     : LEGACY_EXTREMUM_EVER
+    ;
+
+ttlIndexOptions
+    : OPTIONS '(' TTL_SECONDS '=' ttlSeconds=DECIMAL_LITERAL ')'
     ;
 
 vectorIndexOptions

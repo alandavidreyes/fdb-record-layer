@@ -35,6 +35,7 @@ message MySimpleRecord {
   optional int32 num_value_2 = 4;
   optional int32 num_value_3_indexed = 5 [(field).index = {}];
   repeated int32 repeater = 6;
+  optional int64 event_timestamp = 7;
 }
 
 message MyOtherRecord {

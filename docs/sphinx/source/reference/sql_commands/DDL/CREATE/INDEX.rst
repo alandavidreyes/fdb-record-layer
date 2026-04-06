@@ -3,12 +3,14 @@ CREATE INDEX
 ============
 
 Clause in a :ref:`schema template definition <create-schema-template>` to create an index. The Record Layer supports
-two different syntaxes for creating indexes:
+several forms for creating indexes:
 
 1. **INDEX AS SELECT** - A query-based syntax inspired by materialized views
 2. **INDEX ON** - A traditional syntax that creates indexes on views or tables
+3. **VECTOR INDEX** - HNSW vector similarity indexes (see below)
+4. **TTL INDEX** - Time-to-live indexes on a single timestamp column (see :ref:`ttl_index_syntax`)
 
-Both syntaxes create indexes that are maintained incrementally. For any given record insert, update, or delete,
+These syntaxes create indexes that are maintained incrementally where applicable. For any given record insert, update, or delete,
 the system constructs the difference that needs to be applied to each index in order to update it without needing to
 completely rebuild it. This means there are limitations to what kinds of indexes can be created. See
 :ref:`index_definition` for more details.
@@ -424,6 +426,42 @@ The ordering clause for each column can take the following forms:
         price DESC NULLS LAST,
         name ASC
     )
+
+.. _ttl_index_syntax:
+
+TTL INDEX Syntax
+================
+
+A **TTL INDEX** maps to the Record Layer ``ttl`` index type. It indexes exactly **one** column (typically a ``bigint``
+wall-clock timestamp in epoch milliseconds). The ``OPTIONS`` clause must set ``TTL_SECONDS`` to a positive integer:
+that value defines how long (in seconds) a record is retained after its indexed timestamp; expiration itself is
+performed by application jobs using ``TtlExpireOperation`` / ``TtlIndexMaintenance`` in the core API, not by the
+relational server automatically.
+
+Basic form:
+
+.. code-block:: sql
+
+    CREATE TTL INDEX indexName ON source(timestampColumn)
+        OPTIONS (TTL_SECONDS = literal)
+
+**Example**
+
+.. code-block:: sql
+
+    CREATE TABLE events(
+        id bigint,
+        created_at bigint,
+        primary key(id)
+    )
+
+    CREATE TTL INDEX idx_events_ttl ON events(created_at)
+        OPTIONS (TTL_SECONDS = 86400)
+
+**Limitations**
+
+- Exactly one key column; ``INCLUDE`` is not supported
+- ``TTL_SECONDS`` is required and must be positive
 
 .. _vector_index_syntax:
 
