@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# This script is a wrapper that allows 'protoc' to use the 'protoc-gen-go-grpc'
+# toolchain component directly from the project's Go module dependencies.
+set -euxo pipefail
+exec go tool protoc-gen-go-grpc "$@"
